@@ -25,6 +25,7 @@
 
     "paths": {
       "@application/*": ["./src/application/*"],
+      "@domain/*": ["./src/domain/*"],
       "@infra/*": ["./src/infra/*"],
       "@shared/*": ["./src/shared/*"],
       "@/*": ["./src/*"]

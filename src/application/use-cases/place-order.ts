@@ -1,9 +1,7 @@
-import { randomUUID } from 'node:crypto'
-import { DynamoDBClient } from '@aws-sdk/client-dynamodb'
-import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses'
-import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs'
-import { DynamoDBDocumentClient, PutCommand } from '@aws-sdk/lib-dynamodb'
-import { env } from '@shared/config/env.ts'
+import { Order } from '@domain/entities/order.ts'
+import { DynamoOrdersRepository } from '@infra/database/repositories/dynamo-order-repository.ts'
+import { SESGateway } from '@infra/http/gateways/ses-gateway.ts'
+import { SQSGateway } from '@infra/http/gateways/sqs-gateway.ts'
 
 interface IPlaceOrderInputDTO {
   customerEmail: string
@@ -19,56 +17,35 @@ export class PlaceOrderUseCase {
     customerEmail,
     amount,
   }: IPlaceOrderInputDTO): Promise<IPlaceOrderOutputDTO> {
-    const orderId = randomUUID()
-
-    const dynamoDBClient = DynamoDBDocumentClient.from(
-      new DynamoDBClient({ region: env.REGION }),
-    )
-    const putItemCommand = new PutCommand({
-      TableName: env.ORDERS_TABLE,
-      Item: {
-        id: orderId,
-        email: customerEmail,
-        amount,
-      },
+    const order = new Order({
+      customerEmail,
+      amount,
     })
-    await dynamoDBClient.send(putItemCommand)
 
-    const sqsClient = new SQSClient({ region: env.REGION })
-    const sendMessageCommand = new SendMessageCommand({
-      QueueUrl: env.QUEUE_URL,
-      MessageBody: JSON.stringify({ orderId }),
-    })
-    await sqsClient.send(sendMessageCommand)
+    const dynamoOrdersRepository = new DynamoOrdersRepository()
+    const sqsGateway = new SQSGateway()
+    const sesGateway = new SESGateway()
 
-    const sesClient = new SESClient({ region: env.REGION })
-    const sendEmailCommand = new SendEmailCommand({
-      Destination: {
-        ToAddresses: [customerEmail],
-      },
-      Source: 'JStore <anderkaiti@gmail.com>',
-      Message: {
-        Subject: {
-          Charset: 'utf-8',
-          Data: `Pedido #${orderId} confirmado!`,
-        },
-        Body: {
-          Html: {
-            Charset: 'utf-8',
-            Data: `
-              <h1>E aí, Anderson?</h1>
-              
-              <p>Passando aqui só para avisar que o seu pedido já foi confirmado!</p>
-              <p>Em breve você receberá a confirmação do pagamento e a nota fiscal no seu e-mail!</p>
-            `,
-          },
-        },
-      },
+    await dynamoOrdersRepository.create(order)
+
+    await sqsGateway.publishMessage({
+      orderId: order.id,
     })
-    await sesClient.send(sendEmailCommand)
+
+    await sesGateway.sendEmail({
+      from: 'JStore <anderkaiti@gmail.com>',
+      to: [customerEmail],
+      subject: `Pedido #${order.id} confirmado!`,
+      html: `
+        <h1>E aí, Anderson?</h1>
+        
+        <p>Passando aqui só para avisar que o seu pedido já foi confirmado!</p>
+        <p>Em breve você receberá a confirmação do pagamento e a nota fiscal no seu e-mail!</p>
+      `,
+    })
 
     return {
-      orderId,
+      orderId: order.id,
     }
   }
 }
