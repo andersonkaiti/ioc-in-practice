@@ -1,14 +1,11 @@
 import { SESClient, SendEmailCommand } from '@aws-sdk/client-ses'
+import type {
+  IEmailGateway,
+  ISendEmailParams,
+} from '@domain/gateways/email-gateway.ts'
 import { env } from '@shared/config/env.ts'
 
-interface ISendEmailParams {
-  from: string
-  to: string[]
-  subject: string
-  html: string
-}
-
-export class SESGateway {
+export class SESGateway implements IEmailGateway {
   private readonly sesClient = new SESClient({ region: env.REGION })
 
   async sendEmail({

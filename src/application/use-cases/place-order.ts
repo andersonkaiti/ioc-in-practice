@@ -1,7 +1,7 @@
 import { Order } from '@domain/entities/order.ts'
-import type { DynamoOrdersRepository } from '@infra/database/repositories/dynamo-order-repository.ts'
-import type { SESGateway } from '@infra/http/gateways/ses-gateway.ts'
-import type { SQSGateway } from '@infra/http/gateways/sqs-gateway.ts'
+import type { IEmailGateway } from '@domain/gateways/email-gateway.ts'
+import type { IQueueGateway } from '@domain/gateways/queue-gateway.ts'
+import type { IOrdersRepository } from '@domain/repositories/orders-repository.ts'
 
 interface IPlaceOrderInputDTO {
   customerEmail: string
@@ -14,9 +14,9 @@ interface IPlaceOrderOutputDTO {
 
 export class PlaceOrderUseCase {
   constructor(
-    private readonly dynamoOrdersRepository: DynamoOrdersRepository,
-    private readonly sqsGateway: SQSGateway,
-    private readonly sesGateway: SESGateway,
+    private readonly ordersRepository: IOrdersRepository,
+    private readonly queueGateway: IQueueGateway,
+    private readonly emailGateway: IEmailGateway,
   ) {}
 
   async execute({
@@ -28,13 +28,13 @@ export class PlaceOrderUseCase {
       amount,
     })
 
-    await this.dynamoOrdersRepository.create(order)
+    await this.ordersRepository.create(order)
 
-    await this.sqsGateway.publishMessage({
+    await this.queueGateway.publishMessage({
       orderId: order.id,
     })
 
-    await this.sesGateway.sendEmail({
+    await this.emailGateway.sendEmail({
       from: 'JStore <anderkaiti@gmail.com>',
       to: [customerEmail],
       subject: `Pedido #${order.id} confirmado!`,
