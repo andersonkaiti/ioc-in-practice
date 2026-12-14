@@ -5,6 +5,6 @@ export interface ISendEmailParams {
   html: string
 }
 
-export interface IEmailGateway {
-  sendEmail(params: ISendEmailParams): Promise<void>
+export abstract class IEmailGateway {
+  abstract sendEmail(params: ISendEmailParams): Promise<void>
 }

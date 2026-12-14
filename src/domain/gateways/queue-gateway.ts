@@ -1,3 +1,3 @@
-export interface IQueueGateway {
-  publishMessage(data: Record<string, unknown>): Promise<void>
+export abstract class IQueueGateway {
+  abstract publishMessage(data: Record<string, unknown>): Promise<void>
 }

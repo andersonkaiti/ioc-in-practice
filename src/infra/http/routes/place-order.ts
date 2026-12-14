@@ -1,9 +1,10 @@
+import { PlaceOrderUseCase } from '@application/use-cases/place-order.ts'
+import { container } from '@infra/di/container.ts'
 import type { FastifyInstance } from 'fastify'
-import { makePlaceOrderUseCase } from '../factories/make-place-order-use-case.ts'
 
 export function placeOrderRoute(app: FastifyInstance) {
   app.post('/orders', async (_request, reply) => {
-    const placeOrder = makePlaceOrderUseCase()
+    const placeOrder = container.resolve(PlaceOrderUseCase)
 
     const { orderId } = await placeOrder.execute({
       customerEmail: 'anderkaiti@gmail.com',

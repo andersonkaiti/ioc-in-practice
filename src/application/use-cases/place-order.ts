@@ -1,7 +1,9 @@
+import { IUseCase } from '@application/interfaces/use-case.ts'
 import { Order } from '@domain/entities/order.ts'
-import type { IEmailGateway } from '@domain/gateways/email-gateway.ts'
-import type { IQueueGateway } from '@domain/gateways/queue-gateway.ts'
-import type { IOrdersRepository } from '@domain/repositories/orders-repository.ts'
+import { IEmailGateway } from '@domain/gateways/email-gateway.ts'
+import { IQueueGateway } from '@domain/gateways/queue-gateway.ts'
+import { IOrdersRepository } from '@domain/repositories/orders-repository.ts'
+import { Injectable } from '@shared/di/injectable.ts'
 
 interface IPlaceOrderInputDTO {
   customerEmail: string
@@ -12,7 +14,10 @@ interface IPlaceOrderOutputDTO {
   orderId: string
 }
 
-export class PlaceOrderUseCase {
+@Injectable()
+export class PlaceOrderUseCase
+  implements IUseCase<IPlaceOrderInputDTO, IPlaceOrderOutputDTO>
+{
   constructor(
     private readonly ordersRepository: IOrdersRepository,
     private readonly queueGateway: IQueueGateway,

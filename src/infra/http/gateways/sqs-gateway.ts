@@ -1,8 +1,10 @@
 import { SendMessageCommand, SQSClient } from '@aws-sdk/client-sqs'
-import type { IQueueGateway } from '@domain/gateways/queue-gateway.ts'
+import { IQueueGateway } from '@domain/gateways/queue-gateway.ts'
 import { env } from '@shared/config/env.ts'
+import { Injectable } from '@shared/di/injectable.ts'
 
-export class SQSGateway implements IQueueGateway {
+@Injectable()
+export class SQSGateway extends IQueueGateway {
   private readonly sqsClient = new SQSClient({ region: env.REGION })
 
   async publishMessage(message: Record<string, unknown>): Promise<void> {

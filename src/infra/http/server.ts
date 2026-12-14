@@ -1,3 +1,5 @@
+import 'reflect-metadata'
+
 import { env } from '@shared/config/env.ts'
 import { app } from './app.ts'
 
